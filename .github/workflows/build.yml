@@ -37,7 +37,7 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
 
       - name: Build APK
-        run: flutter build apk --release
+        run: flutter build apk --release --target-platform android-arm64
 
       - name: Rinomina APK
         run: cp build/app/outputs/flutter-apk/app-release.apk AlbumTarghe.apk
