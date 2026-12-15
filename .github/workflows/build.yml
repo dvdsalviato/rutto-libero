@@ -30,6 +30,16 @@ jobs:
           flutter create --org com.dvdsalviato --project-name album_targhe --platforms android .
           rm -f test/widget_test.dart
           sed -i 's/android:label="album_targhe"/android:label="Album Targhe"/' android/app/src/main/AndroidManifest.xml
+          # Serve solo l'alfabeto latino: via i modelli ML Kit delle altre scritture
+          cat >> android/app/build.gradle.kts <<'EOF'
+
+          configurations.all {
+              exclude(group = "com.google.mlkit", module = "text-recognition-chinese")
+              exclude(group = "com.google.mlkit", module = "text-recognition-devanagari")
+              exclude(group = "com.google.mlkit", module = "text-recognition-japanese")
+              exclude(group = "com.google.mlkit", module = "text-recognition-korean")
+          }
+          EOF
 
       - run: flutter pub get
 
