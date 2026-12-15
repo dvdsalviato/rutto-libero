@@ -30,20 +30,39 @@ jobs:
           flutter create --org com.dvdsalviato --project-name album_targhe --platforms android .
           rm -f test/widget_test.dart
           sed -i 's/android:label="album_targhe"/android:label="Album Targhe"/' android/app/src/main/AndroidManifest.xml
-          # Serve solo l'alfabeto latino: via i modelli ML Kit delle altre scritture
           cat >> android/app/build.gradle.kts <<'EOF'
-
-          configurations.all {
-              exclude(group = "com.google.mlkit", module = "text-recognition-chinese")
-              exclude(group = "com.google.mlkit", module = "text-recognition-devanagari")
-              exclude(group = "com.google.mlkit", module = "text-recognition-japanese")
-              exclude(group = "com.google.mlkit", module = "text-recognition-korean")
-          }
 
           android {
               packaging {
                   jniLibs {
                       excludes += listOf("lib/x86_64/**", "lib/x86/**", "lib/armeabi-v7a/**")
+                  }
+              }
+          }
+          EOF
+
+      # Firma fissa: così gli aggiornamenti si installano sopra senza disinstallare
+      - name: Firma con la chiave dell'app
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "Nessuna chiave: firma di debug"; exit 0; fi
+          echo "$KEYSTORE_B64" | base64 -d > android/app/albumtarghe.jks
+          cat >> android/app/build.gradle.kts <<EOF
+
+          android {
+              signingConfigs {
+                  create("albumRelease") {
+                      storeFile = file("albumtarghe.jks")
+                      storePassword = "$KEYSTORE_PASSWORD"
+                      keyAlias = "album"
+                      keyPassword = "$KEYSTORE_PASSWORD"
+                  }
+              }
+              buildTypes {
+                  getByName("release") {
+                      signingConfig = signingConfigs.getByName("albumRelease")
                   }
               }
           }

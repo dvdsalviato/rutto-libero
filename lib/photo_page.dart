@@ -41,7 +41,7 @@ class _PhotoPageState extends State<PhotoPage> {
 
   Future<void> _changePhoto() async {
     final f = await ImagePicker()
-        .pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 2400);
+        .pickImage(source: ImageSource.gallery, imageQuality: 92);
     if (f == null) return;
     await widget.store.replacePhoto(pair, f.path);
     setState(() {});

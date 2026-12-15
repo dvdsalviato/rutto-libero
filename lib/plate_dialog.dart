@@ -14,6 +14,7 @@ Future<String?> showPlateDialog(
   String? ignorePair,
   String title = 'Targa letta',
   String confirmLabel = 'Aggiungi all\'album',
+  String? note,
 }) {
   final controller = TextEditingController(text: initial);
   return showModalBottomSheet<String>(
@@ -55,6 +56,12 @@ Future<String?> showPlateDialog(
             const SizedBox(height: 4),
             const Text('Se lo scanner ha sbagliato, correggila qui.',
                 style: TextStyle(color: AppColors.muted)),
+            if (note != null) ...[
+              const SizedBox(height: 8),
+              Text(note,
+                  style: const TextStyle(
+                      fontSize: 12, color: AppColors.faded)),
+            ],
             const SizedBox(height: 16),
             TextField(
               controller: controller,

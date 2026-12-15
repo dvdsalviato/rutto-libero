@@ -18,8 +18,7 @@ Future<void> captureAndAdd(
 }) async {
   final XFile? file = await _picker.pickImage(
     source: source,
-    imageQuality: 88,
-    maxWidth: 2400,
+    imageQuality: 92,
   );
   if (file == null || !context.mounted) return;
 
@@ -28,15 +27,29 @@ Future<void> captureAndAdd(
     barrierDismissible: false,
     builder: (_) => const Center(child: CircularProgressIndicator()),
   );
-  final read = await readPlate(file.path);
+  final ocr = await readPlate(file.path);
   if (!context.mounted) return;
   Navigator.of(context).pop();
+
+  final read = ocr.plate;
+  String? note;
+  if (read == null) {
+    if (ocr.error != null) {
+      note = 'Errore scanner: ${ocr.error}';
+    } else if (ocr.rawText.trim().isEmpty) {
+      note = 'Lo scanner non ha visto testo. Prova a zoomare di più.';
+    } else {
+      final t = ocr.rawText.trim();
+      note = 'Testo visto: ${t.length > 80 ? '${t.substring(0, 80)}…' : t}';
+    }
+  }
 
   final plate = await showPlateDialog(
     context,
     store: store,
     initial: read ?? (hintPair ?? ''),
     title: read != null ? 'Targa letta' : 'Non sono riuscito a leggerla',
+    note: note,
   );
   if (plate == null || !context.mounted) return;
 
