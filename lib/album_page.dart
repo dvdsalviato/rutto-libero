@@ -230,6 +230,29 @@ class _AlbumPageState extends State<AlbumPage> {
                             fontSize: 12, fontWeight: FontWeight.w800)),
                   ),
                 ),
+                if (store.photosFor(pair).length > 1)
+                  Positioned(
+                    right: 5,
+                    bottom: 5,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.photo_library,
+                            size: 11, color: Colors.white),
+                        const SizedBox(width: 3),
+                        Text('${store.photosFor(pair).length}',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700)),
+                      ]),
+                    ),
+                  ),
               ]),
             ),
           );

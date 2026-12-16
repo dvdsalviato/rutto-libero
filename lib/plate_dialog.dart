@@ -40,7 +40,7 @@ Future<String?> showPlateDialog(
           status = 'Le targhe non usano I, O, Q, U';
           statusColor = Colors.red.shade700;
         } else if (already) {
-          status = 'Ce l\'hai già: la foto verrà sostituita';
+          status = 'Ce l\'hai già: la aggiungo alle altre foto';
           statusColor = AppColors.muted;
         } else {
           status = 'Nuova! Manca all\'album';

@@ -7,24 +7,38 @@ import 'package:path_provider/path_provider.dart';
 import 'models.dart';
 
 /// Salva l'album sul telefono: le foto in una cartella dell'app,
-/// i dati in un file JSON.
+/// i dati in un file JSON. Ogni coppia può avere più foto:
+/// la prima della lista è la copertina mostrata nell'album.
 class AlbumStore extends ChangeNotifier {
-  final Map<String, PlateEntry> _byPair = {};
+  final List<PlateEntry> _all = [];
   late Directory _dir;
   bool loaded = false;
 
-  Map<String, PlateEntry> get entries => Map.unmodifiable(_byPair);
-  int get total => _byPair.length;
+  Set<String> get _pairs => _all.map((e) => e.pair).toSet();
 
-  PlateEntry? entryFor(String pair) => _byPair[pair];
+  /// Numero di coppie diverse trovate.
+  int get total => _pairs.length;
+
+  /// Tutte le foto di una coppia, copertina per prima.
+  List<PlateEntry> photosFor(String pair) =>
+      _all.where((e) => e.pair == pair).toList();
+
+  /// La copertina della coppia (null se non trovata).
+  PlateEntry? entryFor(String pair) {
+    for (final e in _all) {
+      if (e.pair == pair) return e;
+    }
+    return null;
+  }
 
   int countFor(String letter) =>
-      _byPair.keys.where((p) => p.startsWith(letter)).length;
+      _pairs.where((p) => p.startsWith(letter)).length;
 
   /// La lettera più recente trovata finora (di default H).
   String get newestLetter {
     var newest = 'H';
-    for (final p in _byPair.keys) {
+    for (final p in _pairs) {
+      if (p.isEmpty) continue;
       if (kLetters.indexOf(p[0]) > kLetters.indexOf(newest)) newest = p[0];
     }
     return newest;
@@ -53,7 +67,7 @@ class AlbumStore extends ChangeNotifier {
         final list = jsonDecode(await _dataFile.readAsString()) as List;
         for (final j in list) {
           final e = PlateEntry.fromJson(Map<String, dynamic>.from(j as Map));
-          if (await File(e.photoPath).exists()) _byPair[e.pair] = e;
+          if (await File(e.photoPath).exists()) _all.add(e);
         }
       } catch (_) {
         // file rovinato: si riparte da vuoto
@@ -64,7 +78,7 @@ class AlbumStore extends ChangeNotifier {
   }
 
   Future<void> _save() async {
-    final list = _byPair.values.map((e) => e.toJson()).toList();
+    final list = _all.map((e) => e.toJson()).toList();
     await _dataFile.writeAsString(jsonEncode(list));
   }
 
@@ -82,36 +96,29 @@ class AlbumStore extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Aggiunge (o sostituisce) la targa nella sua casella.
-  Future<void> add(String plate, String sourcePhotoPath) async {
-    final p = pairOf(plate);
+  /// Aggiunge una foto: se la coppia c'è già, si somma alle altre.
+  Future<PlateEntry> add(String plate, String sourcePhotoPath) async {
     final photo = await _copyPhoto(sourcePhotoPath);
-    final old = _byPair[p];
-    if (old != null) await _deleteFile(old.photoPath);
-    _byPair[p] = PlateEntry(
+    final e = PlateEntry(
       plate: formatPlate(plate),
       photoPath: photo,
       addedAt: DateTime.now(),
     );
+    _all.add(e);
     await _save();
     notifyListeners();
+    return e;
   }
 
-  /// Corregge il testo della targa; se cambia coppia, la sposta.
-  Future<void> rename(String oldPair, String newPlate) async {
-    final e = _byPair.remove(oldPair);
-    if (e == null) return;
+  /// Corregge il testo della targa; se cambia coppia, la foto si sposta
+  /// lì (senza cancellare le foto già presenti in quella casella).
+  Future<void> rename(PlateEntry e, String newPlate) async {
     e.plate = formatPlate(newPlate);
-    final displaced = _byPair[e.pair];
-    if (displaced != null) await _deleteFile(displaced.photoPath);
-    _byPair[e.pair] = e;
     await _save();
     notifyListeners();
   }
 
-  Future<void> replacePhoto(String pair, String sourcePhotoPath) async {
-    final e = _byPair[pair];
-    if (e == null) return;
+  Future<void> replacePhoto(PlateEntry e, String sourcePhotoPath) async {
     final photo = await _copyPhoto(sourcePhotoPath);
     await _deleteFile(e.photoPath);
     e.photoPath = photo;
@@ -119,9 +126,16 @@ class AlbumStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> remove(String pair) async {
-    final e = _byPair.remove(pair);
-    if (e != null) await _deleteFile(e.photoPath);
+  /// Rende questa foto la copertina della sua coppia.
+  Future<void> setCover(PlateEntry e) async {
+    if (!_all.remove(e)) return;
+    _all.insert(0, e);
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> remove(PlateEntry e) async {
+    if (_all.remove(e)) await _deleteFile(e.photoPath);
     await _save();
     notifyListeners();
   }
